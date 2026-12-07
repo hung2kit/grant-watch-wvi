@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: grantwatch
+      POSTGRES_PASSWORD: grantwatch
+      POSTGRES_DB: grantwatch
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grantwatch -d grantwatch"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://grantwatch:grantwatch@postgres:5432/grantwatch
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://grantwatch:grantwatch@postgres:5432/grantwatch
+      AUTH_TRUST_HOST: "true"
+      # The web container must never see worker-only secrets, even if they are in .env
+      OPENAI_API_KEY: ""
+      SERPER_API_KEY: ""
+      SMTP_PASS: ""
+      SMTP_USER: ""
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      worker:
+        condition: service_started
+
+  # Local development identity provider only: `docker compose --profile dev-idp up -d keycloak`
+  keycloak:
+    profiles: ["dev-idp"]
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dev/keycloak:/opt/keycloak/data/import:ro
+
+volumes:
+  pgdata:

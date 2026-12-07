@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+:root {
+  /* World Vision palette: WV orange, charcoal text, neutral greys. */
+  --brand: #ff6b00;
+  --brand-hover: #e05e00;
+  --brand-soft: #fff1e6;
+  --ink: #2b2b2b;
+  --surface: #ffffff;
+  --canvas: #f6f6f6;
+  --line: #e4e4e4;
+  --muted: #666666;
+  --header: #fafafa;
+
+  --fit-high-bg: #e6f4ea;
+  --fit-high-fg: #1e7e34;
+  --fit-medium-bg: #fff4e0;
+  --fit-medium-fg: #b8860b;
+  --fit-low-bg: #f0f0f0;
+  --fit-low-fg: #5c5c5c;
+
+  --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --warn: #8a5a00;
+  --warn-bg: #fff8e6;
+  --ok: #1e7e34;
+  --focus: #0067b9;
+
+  --radius: 6px;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-header: var(--header);
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-fit-high-bg: var(--fit-high-bg);
+  --color-fit-high-fg: var(--fit-high-fg);
+  --color-fit-medium-bg: var(--fit-medium-bg);
+  --color-fit-medium-fg: var(--fit-medium-fg);
+  --color-fit-low-bg: var(--fit-low-bg);
+  --color-fit-low-fg: var(--fit-low-fg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-ok: var(--ok);
+  --color-focus: var(--focus);
+
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius: var(--radius);
+
+  --font-sans: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    color: var(--ink);
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

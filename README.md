@@ -11,17 +11,51 @@ It runs as two processes that share one Postgres 16 database:
 
 Scheduling and the job queue are [pg-boss](https://github.com/timgit/pg-boss), stored in the same database. There is no Redis.
 
-## Quick start (Docker)
+## Deploy to a server (Docker)
+
+On the server (Node is not required — only Docker):
+
+```bash
+git clone <your-repo-url> grant-watch && cd grant-watch
+cp .env.example .env
+# Edit .env — minimum:
+#   AUTH_SECRET=$(openssl rand -base64 32)
+#   APP_BASE_URL=https://your-domain.example
+#   OPENAI_API_KEY=…
+#   SERPER_API_KEY=…
+npm run deploy          # or: bash scripts/deploy.sh
+```
+
+That builds and starts **postgres**, **worker** and **web**. Migrations run automatically with the worker.
+
+Create the first admin (local username/password — OIDC not required):
+
+```bash
+docker compose exec worker npm run make-admin -- you@example.org --password 'YourPassword' --username admin
+```
+
+Open `{APP_BASE_URL}` and sign in with that username/password. Put a reverse proxy (nginx/Caddy) in front of port `WEB_PORT` (default 3000) for TLS.
+
+Useful commands:
+
+```bash
+docker compose logs -f web worker
+docker compose restart web worker
+docker compose pull && docker compose up -d --build
+```
+
+## Quick start (local Docker)
 
 ```bash
 cp .env.example .env
-# Fill in AUTH_SECRET (openssl rand -base64 32), the OIDC settings, and the worker keys.
+# Fill in AUTH_SECRET (openssl rand -base64 32) and the worker keys. OIDC is optional.
 docker compose up -d --build
+docker compose exec worker npm run make-admin -- you@example.org --password 'YourPassword' --username admin
 ```
 
-The worker applies database migrations on start-up. Open <http://localhost:3000>.
+Open <http://localhost:3000>.
 
-To try it without a company identity provider, start the bundled development Keycloak as well. It has two users, `alice` / `alice` and `bob` / `bob`:
+To try SSO with the bundled development Keycloak (`alice` / `alice`, `bob` / `bob`):
 
 ```bash
 docker compose --profile dev-idp up -d
@@ -94,22 +128,26 @@ Grant Watch uses the standard authorization-code flow with PKCE. Register a conf
 
 ## Users and roles
 
-The first time someone signs in, a user record is created with the **editor** role. There are three roles:
+OIDC users get the **editor** role on first sign-in. Local users are created by an admin (Users page) or by the CLI below. Roles:
 
 | Role | Can |
 | --- | --- |
-| viewer | See everything except the audit log. |
+| viewer | See everything except admin pages. |
 | editor | Also manage websites, recipients, the schedule and settings; mark, dismiss and resend opportunities; click Run now. |
-| admin | Also see the audit log. |
+| admin | Also Users, Email SMTP, Email template, Clear scan cache, and the audit log. |
 
-There is deliberately no screen for changing roles. An administrator does it in the database:
+**Make an email an admin** (CLI — works on the host or inside Docker):
 
-```sql
-UPDATE users SET role = 'admin'  WHERE email = 'someone@example.org';
-UPDATE users SET role = 'viewer' WHERE email = 'someone@example.org';
+```bash
+# Promote an existing account
+npm run make-admin -- someone@example.org
+docker compose exec worker npm run make-admin -- someone@example.org
+
+# Create a local admin if the email does not exist yet
+npm run make-admin -- someone@example.org --password 'YourPassword' --username admin
 ```
 
-The change applies on the user's next page load. They do not need to sign in again.
+Admins can also change roles on the **Users** page. Role changes apply on the next page load.
 
 ## Migrations
 
